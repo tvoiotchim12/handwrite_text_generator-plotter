@@ -5,7 +5,11 @@
 шрифтом — они вырезаны из вашего письма, поэтому сохраняют наклон, нажим и
 характер линии.
 
-![Пример сгенерированного текста](docs/preview.png)
+<p align="center">
+  <img src="docs/preview.png" alt="Пример страницы, отрендеренной из рукописных глифов" width="760">
+</p>
+
+<p align="center"><i>Пример: заголовок и текст, собранные из почерка в <code>data/glyphs/</code>.</i></p>
 
 ## Что умеет
 
@@ -19,9 +23,20 @@
 - Готовый набор из **285 глифов (88 символов)**, уже лежащий в `data/glyphs/`,
   — можно печатать сразу после установки.
 
-## Установка
+## Что нужно
 
-Нужен Python 3.10+.
+- **Python 3.10+** и пакеты из `requirements.txt` — для рендера PDF/SVG.
+- **Tkinter** — для `tune.py` и `anchors.py`. В Windows входит в Python,
+  в Linux может понадобиться пакет `python3-tk`.
+- **Inkscape 1.x** — **обязателен только для `auto.py`**: он вызывает
+  `inkscape.com` из командной строки, чтобы пересобрать SVG под лист
+  плоттера/лазера. Для `handwrite.py`, `render.py` и `vector.py` Inkscape
+  не нужен.
+- **Расширение J Tech Community Laser Tool** — тоже только для `auto.py`,
+  если нужен G-code.
+- **vpype** (опционально) — для отправки SVG на плоттер.
+
+## Установка
 
 ```bash
 git clone <адрес-репозитория>
@@ -36,8 +51,24 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`tune.py` и `anchors.py` используют Tkinter. В Windows он входит в Python;
-в Linux может понадобиться пакет `python3-tk`.
+### Inkscape для `auto.py`
+
+1. Установите [Inkscape 1.x](https://inkscape.org/release/).
+2. Установите расширение **J Tech Community Laser Tool** в Inkscape.
+3. Откройте `auto.py` и поправьте пути в начале файла под свою установку:
+
+   ```python
+   INKSCAPE = r"D:\inkscape\bin\inkscape.com"
+   EXT_PYTHON = r"D:\inkscape\bin\python.exe"
+   EXT_DIR = Path(r"D:\inkscape\share\inkscape\extensions\laser")
+   INKEX_DIR = Path(r"D:\inkscape\share\inkscape\extensions")
+   ```
+
+   Сейчас там стоят пути вида `D:\inkscape\...`. Если Inkscape установлен
+   в `C:\Program Files\Inkscape`, укажите свои пути.
+
+Без Inkscape всё остальное работает: PDF-страницы и SVG создаются штатно,
+недоступен только шаг `SVG → G-code`.
 
 ## Быстрый старт
 
@@ -55,8 +86,9 @@ python render.py --text examples/text.txt --rules --pages 1 --out out/page.pdf
 python vector.py --text examples/text.txt --pages 1 --out out/page.svg
 ```
 
-Результаты складываются в `out/`. Для PDF `handwrite.py` рядом с файлом
-дополнительно сохраняет PNG-превью первой страницы.
+Результаты складываются в `out/`. Для PDF рядом с файлом дополнительно
+сохраняется PNG-превью первой страницы (`handwrite.py` и `render.py`).
+Эти команды **не требуют Inkscape**.
 
 ## Команды
 
@@ -69,7 +101,7 @@ python vector.py --text examples/text.txt --pages 1 --out out/page.svg
 | `anchors.py` | Tkinter-редактор точек входа/выхода букв; сохраняет `data/glyphs/anchors.json`. |
 | `blank.py` | Генератор бланка для оцифровки нового почерка. |
 | `extract.py` | Нарезка глифов из сканов бланка → `data/glyphs/`. |
-| `auto.py` | SVG → SVG под лазер (Inkscape) → G-code. Windows/Inkscape-специфичный. |
+| `auto.py` | SVG → SVG под лазер → G-code. Требует Inkscape и расширение J Tech. |
 
 ### `handwrite.py`
 
@@ -104,10 +136,28 @@ python vector.py --text-str "Проба пера" --preview
 python vector.py --text examples/text.txt --frame --format a5
 ```
 
-SVG содержит осевые линии (skeleton) — их удобно отправлять в плоттер через
-Inkscape + vpype. Для лазера/гравировки `auto.py` пересобирает SVG под лист
-220×220 мм и вызывает Inkscape. Путь к Inkscape задан константой `INKSCAPE`
-в начале `auto.py` — при необходимости поправьте её.
+SVG содержит осевые линии (skeleton) — их можно отправлять на плоттер,
+например через Inkscape + vpype. **Для самого `vector.py` Inkscape не нужен.**
+Inkscape обязателен только для следующего шага — `auto.py`.
+
+### `auto.py` (нужен Inkscape)
+
+```bash
+python auto.py                  # все SVG из out/
+python auto.py --no-gcode       # только подготовка SVG под лист 220×220
+python auto.py --only-gcode     # только G-code по готовым out/plot/
+python auto.py out\page_7.svg   # одна страница
+```
+
+`auto.py` — Windows/Inkscape-специфичный конвейер:
+
+1. вызывает **Inkscape CLI**, чтобы пересобрать SVG под лист 220×220 мм;
+2. вызывает расширение **J Tech Community Laser Tool**, чтобы получить G-code.
+
+Перед запуском установите Inkscape 1.x и расширение J Tech, затем поправьте
+пути `INKSCAPE`, `EXT_PYTHON`, `EXT_DIR`, `INKEX_DIR` в начале `auto.py`.
+Параметры листа, смещения и мощность лазера тоже заданы константами под
+конкретный станок — проверьте их перед первым запуском.
 
 ### `tune.py` и `anchors.py`
 
